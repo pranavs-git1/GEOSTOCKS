@@ -1,0 +1,46 @@
+{
+  "generated_at": "2026-03-16T13:23:56.657503+00:00",
+  "account": {
+    "portfolio_value": 100000.0,
+    "cash": 100000.0,
+    "equity": 100000.0,
+    "buying_power": 198500.0,
+    "unrealized_pl": 0.0,
+    "unrealized_plpc": 0.0
+  },
+  "open_positions": [],
+  "pending_orders": [
+    {
+      "order_id": "fd09b3cc-ff64-42fa-a923-af937f9f2747",
+      "ticker": "HII",
+      "side": "BUY",
+      "type": "MARKET",
+      "status": "NEW",
+      "notional": 500.0,
+      "qty": null,
+      "created_at": "2026-03-15 22:28:21"
+    },
+    {
+      "order_id": "91e10dca-a24a-4a27-bbb5-df0f53a0e3db",
+      "ticker": "NOC",
+      "side": "BUY",
+      "type": "MARKET",
+      "status": "NEW",
+      "notional": 500.0,
+      "qty": null,
+      "created_at": "2026-03-15 22:28:22"
+    },
+    {
+      "order_id": "e9383af0-1606-4eb8-b98c-6924797ebc68",
+      "ticker": "LDOS",
+      "side": "BUY",
+      "type": "MARKET",
+      "status": "NEW",
+      "notional": 500.0,
+      "qty": null,
+      "created_at": "2026-03-15 22:28:21"
+    }
+  ],
+  "closed_trades": [],
+  "summary": {}
+}

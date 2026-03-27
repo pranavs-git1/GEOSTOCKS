@@ -1,0 +1,38 @@
+# Environment
+.env
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Data - raw files (large, don't commit)
+data/raw/
+data/final/
+*.parquet
+*.zip
+
+# But keep processed sample for testing
+!data/processed/.gitkeep
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+
+# Models (large binaries)
+models/saved/
+*.pkl
+*.joblib
+*.model

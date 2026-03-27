@@ -1,0 +1,13 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Test Guardian API Key",
+			"type": "shell",
+			"command": "venv/bin/python -c \"import requests; key='fb70e253-30ad-4a12-b605-1887b2e2a331'; r=requests.get('https://content.guardianapis.com/search', params={'api-key':key,'q':'sanctions','from-date':'2025-01-01','to-date':'2025-01-07','page-size':5}, timeout=15); d=r.json()['response']; print('Status:', d['status']); print('Total results:', d['total']); print('Pages:', d['pages']); print('First:', d['results'][0]['webTitle'])\"",
+			"group": "build",
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

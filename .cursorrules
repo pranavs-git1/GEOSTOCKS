@@ -1,0 +1,289 @@
+# GEOSTOCKS — AI Agent Context Rules
+# =====================================================================
+# This file is automatically loaded by Cursor, GitHub Copilot, and
+# compatible AI coding agents at the start of every session.
+# It ensures all agents always have full project context without
+# the developer needing to re-explain anything.
+# =====================================================================
+
+## WHAT THIS PROJECT IS
+
+You are working on GEOSTOCKS — a Geopolitical Market Intelligence System.
+It ingests GDELT geopolitical events, news sentiment, financial market data,
+and macroeconomic indicators to predict sector-level stock market movements.
+
+## CRITICAL FILES TO READ FIRST
+
+Before doing ANY work, always read these files in order:
+1. `final_plan.md` — The master execution plan. Every milestone, schema, and decision is documented here.
+2. `SESSION_LOG.md` — Check the current session status and what the last session completed.
+3. `CHANGELOG.md` — Review recent changes to understand the current state of the codebase.
+
+## CURRENT PROJECT STATE
+
+- Dev date range: 2025-01-01 to 2026-03-12 (15 months)
+- Full historical range: 2016-01-01 to 2026-03-12 (for production)
+- Active milestone: Check SESSION_LOG.md for current milestone
+
+## ARCHITECTURE RULES — NON-NEGOTIABLE
+
+### Pydantic Schemas (MANDATORY)
+Every data structure that crosses a function boundary MUST have a Pydantic v2 schema.
+Place schemas in `schemas/` directory. Example structure:
+
+```python
+from pydantic import BaseModel, Field, field_validator
+from datetime import date
+from typing import Optional
+
+class GdeltEvent(BaseModel):
+    event_id: int = Field(..., description="GLOBALEVENTID")
+    event_date: date = Field(..., description="Parsed from SQLDATE")
+    event_type: str = Field(..., description="CAMEO category")
+    goldstein_score: float = Field(..., ge=-10.0, le=10.0)
+    mention_count: int = Field(..., ge=0)
+
+    @field_validator('event_type')
+    @classmethod
+    def validate_event_type(cls, v):
+        valid = {'military','sanctions','protests','diplomatic',
+                 'economic_policy','threats','cooperation','other'}
+        if v not in valid:
+            raise ValueError(f'Invalid event_type: {v}')
+        return v
+```
+
+### Logging (MANDATORY)
+ALWAYS use loguru. NEVER use print() in pipeline or model code.
+```python
+from loguru import logger
+logger.info("message")
+logger.warning("message")
+logger.error("message")
+```
+
+### Config (MANDATORY)
+NEVER hardcode paths, URLs, dates, tickers, or API keys.
+ALWAYS import from config modules:
+```python
+from config.settings import DATA_DIR, DEV_START_DATE, SECTOR_ETFS
+from config.constants import GDELT_COLUMNS, CAMEO_EVENT_CATEGORIES
+```
+
+### Type Hints (MANDATORY)
+ALL function signatures must have complete type hints.
+```python
+def clean_events(df: pd.DataFrame) -> pd.DataFrame:
+```
+
+### Docstrings (MANDATORY)
+ALL public functions must have Google-style docstrings.
+
+### Idempotency (MANDATORY)
+All pipeline functions must check if output already exists before running.
+```python
+if output_path.exists():
+    logger.info(f"Output already exists at {output_path}, skipping.")
+    return pd.read_parquet(output_path)
+```
+
+### Error Handling (MANDATORY)
+All HTTP requests must use retry logic:
+```python
+import time
+from loguru import logger
+
+def fetch_with_retry(url: str, max_retries: int = 3) -> requests.Response:
+    for attempt in range(max_retries):
+        try:
+            response = requests.get(url, timeout=30)
+            response.raise_for_status()
+            return response
+        except requests.RequestException as e:
+            wait = 2 ** attempt
+            logger.warning(f"Attempt {attempt+1} failed: {e}. Retrying in {wait}s")
+            time.sleep(wait)
+    raise RuntimeError(f"Failed to fetch {url} after {max_retries} attempts")
+```
+
+### Storage (MANDATORY)
+ALL intermediate and final data must be saved as Parquet:
+```python
+df.to_parquet(path, index=False, engine='pyarrow')
+```
+
+### Random Seeds (MANDATORY)
+```python
+RANDOM_SEED = 42
+```
+
+## DATA LEAKAGE RULES — CRITICAL FOR ML CORRECTNESS
+
+1. Targets are FUTURE returns. The 3d return target on date `t` = return from t+1 to t+3.
+   Use `shift(-3)` on return series to create targets.
+2. Features on date `t` must ONLY use data from date `t` or earlier.
+3. Market features must be lagged: `sector_return_1d_lag1` = return on day t-1.
+4. Train/validation/test split must be TEMPORAL (never random):
+   - Training:   2016-01-01 to 2023-12-31
+   - Validation: 2024-01-01 to 2024-12-31
+   - Test:       2025-01-01 to 2026-03-12
+5. Rolling windows must be backward-looking only.
+
+## CHANGE LOGGING PROTOCOL (MANDATORY)
+
+After EVERY change (file creation, modification, deletion), append an entry to `CHANGELOG.md`.
+Format:
+```
+### [CHANGE-XXXX] Short title
+- **Date:** YYYY-MM-DD HH:MM
+- **Session:** Session N — Name
+- **Agent/Author:** GitHub Copilot
+- **Type:** CREATE | MODIFY | DELETE | REFACTOR | FIX | TEST | DATA
+- **Files Affected:** file list
+- **Description:** what and why
+- **Output/Result:** what was produced
+- **Linked Plan Step:** Appendix A step number
+```
+
+Increment XXXX from the last entry in CHANGELOG.md.
+
+## SESSION LOG PROTOCOL (MANDATORY)
+
+At the END of every session, update `SESSION_LOG.md`:
+1. Mark the current session as COMPLETED
+2. Fill in: what was done, files created, decisions made, problems, outputs, data produced
+3. Update "Current Status" at the top of the file
+4. Pre-fill the next session's goals
+
+## PROJECT FOLDER STRUCTURE
+
+```
+GEOSTOCKS/
+├── .env                          # API keys (never commit)
+├── .env.example
+├── .gitignore
+├── .cursorrules                  # THIS FILE — always loaded by AI agents
+├── requirements.txt
+├── final_plan.md                 # MASTER PLAN — read before any work
+├── CHANGELOG.md                  # Per-change audit log
+├── SESSION_LOG.md                # Session progress tracker
+├── README.md
+│
+├── config/
+│   ├── settings.py               # Paths, dates, tickers, URLs
+│   └── constants.py              # GDELT columns, CAMEO codes, region maps
+│
+├── schemas/
+│   ├── events.py                 # GdeltEvent, CleanedEvent Pydantic models
+│   ├── market.py                 # MarketPrice, SectorReturn models
+│   ├── news.py                   # NewsArticle, SentimentResult models
+│   └── macro.py                  # MacroIndicator models
+│
+├── data/
+│   ├── raw/gdelt/                # Raw GDELT zip files (one per 15-min window)
+│   ├── raw/news/                 # Raw API responses
+│   ├── raw/market/               # Raw market CSVs
+│   ├── raw/macro/                # Raw FRED data
+│   ├── processed/
+│   │   ├── events.parquet
+│   │   ├── news.parquet
+│   │   ├── market.parquet
+│   │   ├── macro.parquet
+│   │   └── aggregated.parquet
+│   └── final/
+│       └── training_dataset.parquet
+│
+├── pipelines/
+│   ├── gdelt_pipeline.py
+│   ├── news_pipeline.py
+│   ├── market_pipeline.py
+│   ├── macro_pipeline.py
+│   ├── feature_engineering.py
+│   └── dataset_builder.py
+│
+├── models/
+│   ├── sector_model.py
+│   ├── stock_ranker.py
+│   └── evaluate.py
+│
+├── dashboard/
+│   └── app.py
+│
+├── notebooks/
+│   ├── 01_gdelt_exploration.ipynb
+│   ├── 02_news_exploration.ipynb
+│   ├── 03_market_exploration.ipynb
+│   ├── 04_macro_exploration.ipynb
+│   ├── 05_feature_engineering.ipynb
+│   ├── 06_eda.ipynb
+│   ├── 07_modeling.ipynb
+│   └── 08_stock_ranking.ipynb
+│
+├── tests/
+│   ├── test_gdelt_pipeline.py
+│   ├── test_news_pipeline.py
+│   ├── test_market_pipeline.py
+│   ├── test_macro_pipeline.py
+│   ├── test_feature_engineering.py
+│   └── test_dataset_builder.py
+│
+└── utils/
+    ├── date_utils.py
+    ├── io_utils.py
+    └── logging_utils.py
+```
+
+## SECTOR & STOCK UNIVERSE
+
+```python
+SECTOR_ETFS = {
+    'energy': 'XLE',
+    'defense': 'ITA',
+    'airlines': 'JETS',
+    'semiconductors': 'SOXX',
+    'banking': 'KBE',
+}
+
+SECTOR_STOCKS = {
+    'energy': ['XOM', 'CVX', 'COP', 'SLB', 'EOG', 'MPC', 'VLO', 'PSX', 'OXY', 'HAL'],
+    'defense': ['LMT', 'RTX', 'NOC', 'GD', 'BA', 'LHX', 'HII', 'TXT', 'LDOS', 'KTOS'],
+    'airlines': ['DAL', 'UAL', 'LUV', 'AAL', 'ALK', 'JBLU', 'SAVE', 'HA', 'SKYW', 'MESA'],
+    'semiconductors': ['NVDA', 'AMD', 'INTC', 'TSM', 'AVGO', 'QCOM', 'TXN', 'MU', 'AMAT', 'LRCX'],
+    'banking': ['JPM', 'BAC', 'WFC', 'GS', 'MS', 'C', 'USB', 'PNC', 'TFC', 'SCHW'],
+}
+```
+
+## GDELT DATA FACTS
+
+- GDELT V2 updates every 15 minutes
+- Raw files are tab-separated with NO headers — always assign GDELT_COLUMNS from constants.py
+- Actor country codes use CAMEO 3-letter codes (USA, IRN)
+- Geo fields use FIPS 2-letter codes (US, IR) — NOT ISO codes
+- Always filter to IsRootEvent == 1 (removes ~60% of rows, keeps meaningful events)
+- Always deduplicate on GLOBALEVENTID
+- Master file list: http://data.gdeltproject.org/gdeltv2/masterfilelist.txt
+
+## DEPENDENCIES STATUS
+
+| Library | Purpose | Status |
+|---------|---------|--------|
+| pandas | Data manipulation | Available |
+| pyarrow | Parquet I/O | Available |
+| requests | HTTP | Available |
+| pydantic | Schemas | Available |
+| loguru | Logging | Available |
+| yfinance | Market data | Install when needed |
+| fredapi | FRED macro data | Install when needed |
+| vaderSentiment | News sentiment | Install when needed |
+| xgboost | ML models | Install when needed |
+| shap | Model explainability | Install when needed |
+| streamlit | Dashboard | Available |
+| tqdm | Progress bars | Available |
+
+## KEY REMINDERS
+
+- 15 months of GDELT = roughly 43,000+ 15-minute files. Use the master file list to filter by date range.
+- One day of GDELT root events ≈ 30,000–50,000 rows after filtering IsRootEvent=1
+- Always process files one at a time and stream-aggregate to avoid memory issues
+- The existing `events.csv` and `events/20260312184500.export.CSV` are test samples only (1 file, ~2381 rows)
+- The real pipeline must download ALL files in the 15-month range
