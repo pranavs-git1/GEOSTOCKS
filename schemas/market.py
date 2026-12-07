@@ -3,7 +3,6 @@ GEOSTOCKS — Pydantic Schemas for Market Price Data
 """
 
 from datetime import date
-from typing import Optional, Literal
 from pydantic import BaseModel, Field
 
 
